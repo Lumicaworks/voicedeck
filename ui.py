@@ -109,6 +109,21 @@ class VoiceDeckApp:
             command=lambda: self._copy_api_url("/api/engine/toggle"),
         ).pack(side="right", padx=(6, 0))
 
+        eng_hk = self.cfg.get("engine_hotkey", "F14")
+        self.engine_hk_btn = tk.Button(
+            title_row,
+            text=eng_hk or "キー未設定",
+            font=("Consolas", 8),
+            bg=BG_INPUT,
+            fg=FG_MUTED,
+            relief="flat",
+            padx=8,
+            pady=6,
+            cursor="hand2",
+            command=lambda: self._edit_global_hotkey("engine_hotkey", "音声エンジン開始/停止", self.engine_hk_btn),
+        )
+        self.engine_hk_btn.pack(side="right", padx=(6, 0))
+
         self.engine_btn = tk.Button(
             title_row,
             text="▶ 音声エンジン開始",
@@ -223,6 +238,21 @@ class VoiceDeckApp:
         fx_head = tk.Frame(fx_panel, bg=BG_PANEL)
         fx_head.pack(fill="x", pady=(0, 8))
         tk.Label(fx_head, text="🎛️ 音声エフェクト（通話の声に適用）", font=("Yu Gothic UI", 11, "bold"), bg=BG_PANEL, fg=FG_TEXT).pack(side="left")
+        clear_hk = self.cfg.get("clear_fx_hotkey", "F15")
+        self.clear_fx_hk_btn = tk.Button(
+            fx_head,
+            text=clear_hk or "キー未設定",
+            font=("Consolas", 8),
+            bg=BG_INPUT,
+            fg=FG_MUTED,
+            relief="flat",
+            padx=8,
+            pady=4,
+            cursor="hand2",
+            command=lambda: self._edit_global_hotkey("clear_fx_hotkey", "全エフェクトOFF", self.clear_fx_hk_btn),
+        )
+        self.clear_fx_hk_btn.pack(side="right", padx=(4, 0))
+
         tk.Button(
             fx_head,
             text="全部OFF",
@@ -362,6 +392,21 @@ class VoiceDeckApp:
             cursor="hand2",
             command=self._add_custom_sfx,
         ).pack(side="right")
+        stop_hk = self.cfg.get("stop_sfx_hotkey", "F16")
+        self.stop_sfx_hk_btn = tk.Button(
+            sfx_head,
+            text=stop_hk or "キー未設定",
+            font=("Consolas", 8),
+            bg=BG_INPUT,
+            fg=FG_MUTED,
+            relief="flat",
+            padx=8,
+            pady=4,
+            cursor="hand2",
+            command=lambda: self._edit_global_hotkey("stop_sfx_hotkey", "効果音全停止", self.stop_sfx_hk_btn),
+        )
+        self.stop_sfx_hk_btn.pack(side="right", padx=(0, 6))
+
         tk.Button(
             sfx_head,
             text="■ 全停止",
@@ -373,7 +418,7 @@ class VoiceDeckApp:
             pady=4,
             cursor="hand2",
             command=self.sfx.stop_all,
-        ).pack(side="right", padx=(0, 6))
+        ).pack(side="right", padx=(0, 4))
 
         # Hold Beep prominent button + Hold Hotkey + Toggle URL
         hold_frame = tk.Frame(sfx_panel, bg=BG_CARD, padx=10, pady=10)
@@ -751,6 +796,21 @@ class VoiceDeckApp:
         self._rebuild_sfx_list()
         self._register_hotkeys()
 
+    def _edit_global_hotkey(self, cfg_key: str, label: str, btn_widget: tk.Button) -> None:
+        cur = self.cfg.get(cfg_key, "")
+        new_hk = simpledialog.askstring(
+            "ホットキー設定",
+            f"「{label}」に割り当てるキーを入力してください (例: F14, Ctrl+Alt+F1):\n空欄で解除",
+            initialvalue=cur,
+            parent=self.root,
+        )
+        if new_hk is None:
+            return
+        self.cfg[cfg_key] = new_hk.strip()
+        save_config(self.cfg)
+        btn_widget.configure(text=new_hk.strip() or "キー未設定")
+        self._register_hotkeys()
+
     def _copy_api_url(self, path: str) -> None:
         port = int(self.cfg.get("api_port", 48920))
         url = f"http://127.0.0.1:{port}{path}"
@@ -780,6 +840,18 @@ class VoiceDeckApp:
             sid = entry.get("id")
             if hk and sid:
                 bindings[f"sfx:{sid}"] = (hk, lambda s=sid: self.sfx.play(s))
+
+        eng_hk = self.cfg.get("engine_hotkey", "F14").strip()
+        if eng_hk:
+            bindings["sys:engine"] = (eng_hk, lambda: self.root.after(0, self._toggle_engine))
+
+        clr_hk = self.cfg.get("clear_fx_hotkey", "F15").strip()
+        if clr_hk:
+            bindings["sys:clear_fx"] = (clr_hk, lambda: self.root.after(0, self._clear_all_effects))
+
+        stp_hk = self.cfg.get("stop_sfx_hotkey", "F16").strip()
+        if stp_hk:
+            bindings["sys:stop_sfx"] = (stp_hk, lambda: self.sfx.stop_all())
 
         failed = self.hotkeys.set_bindings(bindings)
         hold_hk = self.cfg.get("hold_beep_hotkey", "F13").strip()
