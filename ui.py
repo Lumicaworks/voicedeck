@@ -96,6 +96,19 @@ class VoiceDeckApp:
             fg=FG_TEXT,
         ).pack(side="left")
 
+        tk.Button(
+            title_row,
+            text="URL",
+            font=("Yu Gothic UI", 8, "bold"),
+            bg="#3b3d44",
+            fg="#93c5fd",
+            relief="flat",
+            padx=8,
+            pady=6,
+            cursor="hand2",
+            command=lambda: self._copy_api_url("/api/engine/toggle"),
+        ).pack(side="right", padx=(6, 0))
+
         self.engine_btn = tk.Button(
             title_row,
             text="▶ 音声エンジン開始",
@@ -819,7 +832,21 @@ class VoiceDeckApp:
                 "sfx": list(self.sfx.items.keys()),
             }
 
-        self.api = StreamDeckApiServer(port, handle_effect, handle_sfx, handle_status)
+        def handle_engine(action: str) -> Dict[str, Any]:
+            if action == "toggle":
+                self.root.after(0, self._toggle_engine)
+                return {"ok": True, "action": "toggle", "was_running": self.router.is_running}
+            if action == "start":
+                if not self.router.is_running:
+                    self.root.after(0, self._toggle_engine)
+                return {"ok": True, "action": "start"}
+            if action == "stop":
+                if self.router.is_running:
+                    self.root.after(0, self._toggle_engine)
+                return {"ok": True, "action": "stop"}
+            return {"ok": False, "error": "invalid engine action"}
+
+        self.api = StreamDeckApiServer(port, handle_effect, handle_sfx, handle_status, on_engine_action=handle_engine)
         try:
             self.api.start()
         except Exception as exc:

@@ -14,11 +14,13 @@ class StreamDeckApiServer:
         on_effect_action: Callable[[str, str], Dict[str, Any]],
         on_sfx_action: Callable[[str, str, Optional[float]], Dict[str, Any]],
         on_status: Callable[[], Dict[str, Any]],
+        on_engine_action: Optional[Callable[[str], Dict[str, Any]]] = None,
     ):
         self.port = port
         self.on_effect_action = on_effect_action
         self.on_sfx_action = on_sfx_action
         self.on_status = on_status
+        self.on_engine_action = on_engine_action
         self._server: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
 
@@ -55,6 +57,13 @@ class StreamDeckApiServer:
 
         if parts == ["api", "status"]:
             send_json(200, outer_safe_call(self.on_status))
+            return
+
+        if len(parts) == 3 and parts[0] == "api" and parts[1] == "engine" and parts[2] in ("toggle", "start", "stop"):
+            if self.on_engine_action is None:
+                send_json(501, {"ok": False, "error": "engine control unavailable"})
+                return
+            send_json(200, self.on_engine_action(parts[2]))
             return
 
         if len(parts) == 3 and parts[0] == "api" and parts[1] == "effect" and parts[2] == "clear":
