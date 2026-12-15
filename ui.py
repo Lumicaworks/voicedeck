@@ -401,7 +401,7 @@ class VoiceDeckApp:
         tk.Label(
             bottom,
             text=f"Stream Deck連携: ローカルAPI (http://127.0.0.1:{port}) 稼働中 ｜ 各項目の「URL」をコピーしてStream Deckの「Webサイト(バックグラウンドで開く)」に貼るか、右横のホットキーを設定してください",
-            font=("Yu Gothic UI", 8.5),
+            font=("Yu Gothic UI", 9),
             bg=BG_PANEL,
             fg=FG_MUTED,
         ).pack(side="left")
@@ -558,7 +558,7 @@ class VoiceDeckApp:
         tk.Button(
             row,
             text=label,
-            font=("Yu Gothic UI", 9.5, "bold"),
+            font=("Yu Gothic UI", 10, "bold"),
             bg="#3f4147",
             fg=FG_TEXT,
             activebackground=ACCENT,
