@@ -73,11 +73,13 @@ class VoiceDSP:
         self.block_size = block_size
         self._lock = threading.Lock()
 
-        # Gain / gate
+        # Gain / gate / click suppressor
         self.mic_gain = 1.0
         self.noise_gate_thresh = 10 ** (-60.0 / 20.0)
+        self.click_suppress = True
         self._gate_hold_blocks = 0
         self._gate_gain = 0.0
+        self._declick_kernel = np.array([0.08, 0.20, 0.44, 0.20, 0.08], dtype=np.float32)
 
         # Effect flags & params
         self.reverb_enabled = False
@@ -132,6 +134,7 @@ class VoiceDSP:
             self.mic_gain = float(cfg.get("mic_gain", 1.0))
             gate_db = float(cfg.get("noise_gate_db", -60.0))
             self.noise_gate_thresh = 0.0 if gate_db <= -79.0 else 10.0 ** (gate_db / 20.0)
+            self.click_suppress = bool(cfg.get("click_suppress", True))
 
             fx = cfg.get("effects", {})
             rv = fx.get("reverb", {})
@@ -186,6 +189,16 @@ class VoiceDSP:
                     x.fill(0.0)
                 elif self._gate_gain < 0.999:
                     x *= self._gate_gain
+
+            # Mouse click / transient spike suppressor (active while speaking)
+            if self.click_suppress and np.any(x):
+                diff = np.abs(np.diff(x, prepend=x[0]))
+                med_diff = float(np.median(diff)) + 1e-6
+                spike_thresh = max(0.025, med_diff * 6.0)
+                spike_mask = diff > spike_thresh
+                if np.any(spike_mask):
+                    x *= np.where(spike_mask, 0.2, 1.0).astype(np.float32)
+                x = np.convolve(x, self._declick_kernel, mode="same").astype(np.float32)
 
             # 1. Low voice (sub-octave + warm lowpass)
             if self.low_voice_enabled:

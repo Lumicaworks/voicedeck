@@ -179,11 +179,13 @@ class VoiceDeckApp:
         opt_row.pack(fill="x", pady=(10, 0))
 
         self.censor_mute_var = tk.BooleanVar(value=bool(self.cfg.get("censor_mute_mic", True)))
+        self.click_suppress_var = tk.BooleanVar(value=bool(self.cfg.get("click_suppress", True)))
         self.mon_sfx_var = tk.BooleanVar(value=bool(self.cfg.get("monitor_sfx", True)))
         self.mon_mic_var = tk.BooleanVar(value=bool(self.cfg.get("monitor_mic", False)))
 
         for var, label in [
             (self.censor_mute_var, "ピー音中は自分の声をミュート"),
+            (self.click_suppress_var, "クリック音抑制"),
             (self.mon_sfx_var, "効果音を自分にも返す"),
             (self.mon_mic_var, "加工した自分の声も返す"),
         ]:
@@ -638,8 +640,10 @@ class VoiceDeckApp:
 
     def _save_routing_options(self) -> None:
         self.cfg["censor_mute_mic"] = bool(self.censor_mute_var.get())
+        self.cfg["click_suppress"] = bool(self.click_suppress_var.get())
         self.cfg["monitor_sfx"] = bool(self.mon_sfx_var.get())
         self.cfg["monitor_mic"] = bool(self.mon_mic_var.get())
+        self.dsp.apply_config(self.cfg)
         self.router.apply_config(self.cfg)
         save_config(self.cfg)
 

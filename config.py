@@ -30,6 +30,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "block_size": 512,
     "mic_gain": 1.0,
     "noise_gate_db": -60.0,
+    "click_suppress": True,
     "censor_mute_mic": True,
     "beep_default_duration": 0.7,
     "beep_freq": 1000.0,
