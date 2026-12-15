@@ -141,6 +141,7 @@ class SfxEngine:
         self.hold_beep_active = False
         self.beep_freq = 1000.0
         self.beep_volume = 0.65
+        self.sfx_master_volume = 1.0
         self.beep_default_duration = 0.7
         self._beep_phase = 0.0
 
@@ -177,6 +178,7 @@ class SfxEngine:
         with self._lock:
             self.beep_freq = float(cfg.get("beep_freq", 1000.0))
             self.beep_volume = float(cfg.get("beep_volume", 0.65))
+            self.sfx_master_volume = float(cfg.get("sfx_master_volume", 1.0))
             self.beep_default_duration = float(cfg.get("beep_default_duration", 0.7))
             self.items["beep"].samples = generate_beep(
                 self.sample_rate, self.beep_default_duration, self.beep_freq
@@ -245,7 +247,8 @@ class SfxEngine:
                 if avail <= 0:
                     continue
                 take = min(n, avail)
-                out[:take] += clip.samples[clip.pos : clip.pos + take] * clip.volume
+                gain = clip.volume if clip.is_censor else (clip.volume * self.sfx_master_volume)
+                out[:take] += clip.samples[clip.pos : clip.pos + take] * gain
                 clip.pos += take
                 if clip.is_censor:
                     censor_active = True

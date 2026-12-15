@@ -466,6 +466,44 @@ class VoiceDeckApp:
             command=lambda: self._copy_api_url("/api/sfx/beep/hold_toggle"),
         ).pack(side="left")
 
+        # Beep & SFX volume sliders
+        sfx_vol_frame = tk.Frame(sfx_panel, bg=BG_CARD, padx=10, pady=6)
+        sfx_vol_frame.pack(fill="x", pady=(0, 8))
+
+        tk.Label(sfx_vol_frame, text="ピー音 音量", bg=BG_CARD, fg=FG_MUTED, font=("Yu Gothic UI", 9)).grid(row=0, column=0, sticky="w")
+        self.beep_vol_var = tk.DoubleVar(value=float(self.cfg.get("beep_volume", 0.65)))
+        tk.Scale(
+            sfx_vol_frame,
+            from_=0.05,
+            to=1.20,
+            resolution=0.05,
+            orient="horizontal",
+            variable=self.beep_vol_var,
+            bg=BG_CARD,
+            fg=FG_TEXT,
+            highlightthickness=0,
+            troughcolor=BG_INPUT,
+            length=135,
+            command=lambda _v: self._on_sfx_vol_change(),
+        ).grid(row=0, column=1, padx=(6, 14))
+
+        tk.Label(sfx_vol_frame, text="他効果音 音量", bg=BG_CARD, fg=FG_MUTED, font=("Yu Gothic UI", 9)).grid(row=0, column=2, sticky="w")
+        self.sfx_vol_var = tk.DoubleVar(value=float(self.cfg.get("sfx_master_volume", 1.0)))
+        tk.Scale(
+            sfx_vol_frame,
+            from_=0.05,
+            to=1.50,
+            resolution=0.05,
+            orient="horizontal",
+            variable=self.sfx_vol_var,
+            bg=BG_CARD,
+            fg=FG_TEXT,
+            highlightthickness=0,
+            troughcolor=BG_INPUT,
+            length=135,
+            command=lambda _v: self._on_sfx_vol_change(),
+        ).grid(row=0, column=3, padx=(6, 0))
+
         # Scrollable SFX list
         canvas_wrap = tk.Frame(sfx_panel, bg=BG_PANEL)
         canvas_wrap.pack(fill="both", expand=True)
@@ -580,6 +618,12 @@ class VoiceDeckApp:
         self.cfg["effects"]["reverb"]["mix"] = float(self.reverb_mix_var.get())
         self.cfg["effects"]["echo"]["mix"] = float(self.echo_mix_var.get())
         self.dsp.apply_config(self.cfg)
+        save_config(self.cfg)
+
+    def _on_sfx_vol_change(self) -> None:
+        self.cfg["beep_volume"] = float(self.beep_vol_var.get())
+        self.cfg["sfx_master_volume"] = float(self.sfx_vol_var.get())
+        self.sfx.apply_config(self.cfg)
         save_config(self.cfg)
 
     def _set_effect_state(self, eff_key: str, mode: str) -> bool:

@@ -34,6 +34,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "beep_default_duration": 0.7,
     "beep_freq": 1000.0,
     "beep_volume": 0.65,
+    "sfx_master_volume": 1.0,
     "hold_beep_hotkey": "F13",
     "engine_hotkey": "F14",
     "clear_fx_hotkey": "F15",
