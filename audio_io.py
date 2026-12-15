@@ -72,6 +72,7 @@ class AudioRouter:
         self.censor_mute_mic = True
         self.monitor_mic = False
         self.monitor_sfx = True
+        self.monitor_volume = 0.35
 
         self._in_stream = None
         self._out_stream = None
@@ -86,6 +87,7 @@ class AudioRouter:
         self.censor_mute_mic = bool(cfg.get("censor_mute_mic", True))
         self.monitor_mic = bool(cfg.get("monitor_mic", False))
         self.monitor_sfx = bool(cfg.get("monitor_sfx", True))
+        self.monitor_volume = float(cfg.get("monitor_volume", 0.35))
 
     @property
     def is_running(self) -> bool:
@@ -216,7 +218,7 @@ class AudioRouter:
                     mon += mic_for_mix
                 if self.monitor_sfx:
                     mon += sfx_block
-                mon = np.tanh(mon).astype(np.float32)
+                mon = np.tanh(mon * self.monitor_volume).astype(np.float32)
                 try:
                     self._monitor_queue.put_nowait(mon)
                 except queue.Full:
