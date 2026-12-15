@@ -76,6 +76,8 @@ class VoiceDSP:
         # Gain / gate
         self.mic_gain = 1.0
         self.noise_gate_thresh = 10 ** (-60.0 / 20.0)
+        self._gate_hold_blocks = 0
+        self._gate_gain = 0.0
 
         # Effect flags & params
         self.reverb_enabled = False
@@ -166,12 +168,24 @@ class VoiceDSP:
             return x
 
         with self._lock:
-            # Input gain + simple noise gate
+            # Input gain + smooth noise gate with hold (cuts mouse clicks & keyboard taps)
             x *= self.mic_gain
             rms = float(np.sqrt(np.mean(x * x) + 1e-12))
             self.input_level = min(1.0, float(np.max(np.abs(x))))
-            if rms < self.noise_gate_thresh:
-                x.fill(0.0)
+            if self.noise_gate_thresh > 0.0:
+                if rms >= self.noise_gate_thresh:
+                    # Open gate and hold for ~220ms (~20 blocks at 512/48kHz)
+                    self._gate_hold_blocks = max(1, int(0.22 * self.sample_rate / max(1, n)))
+                    self._gate_gain = min(1.0, self._gate_gain + 0.5)
+                elif self._gate_hold_blocks > 0:
+                    self._gate_hold_blocks -= 1
+                    self._gate_gain = max(0.0, self._gate_gain)
+                else:
+                    self._gate_gain = max(0.0, self._gate_gain - 0.25)
+                if self._gate_gain <= 0.001:
+                    x.fill(0.0)
+                elif self._gate_gain < 0.999:
+                    x *= self._gate_gain
 
             # 1. Low voice (sub-octave + warm lowpass)
             if self.low_voice_enabled:

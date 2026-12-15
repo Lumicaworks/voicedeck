@@ -266,10 +266,10 @@ class VoiceDeckApp:
             command=self._clear_all_effects,
         ).pack(side="right")
 
-        # Mic Gain slider
+        # Mic Gain & Noise Gate sliders
         gain_row = tk.Frame(fx_panel, bg=BG_CARD, padx=10, pady=8)
         gain_row.pack(fill="x", pady=(0, 8))
-        tk.Label(gain_row, text="マイク音量", bg=BG_CARD, fg=FG_TEXT, font=("Yu Gothic UI", 9)).pack(side="left")
+        tk.Label(gain_row, text="マイク音量", bg=BG_CARD, fg=FG_TEXT, font=("Yu Gothic UI", 9)).grid(row=0, column=0, sticky="w")
         self.gain_var = tk.DoubleVar(value=float(self.cfg.get("mic_gain", 1.0)))
         tk.Scale(
             gain_row,
@@ -282,9 +282,26 @@ class VoiceDeckApp:
             fg=FG_TEXT,
             highlightthickness=0,
             troughcolor=BG_INPUT,
-            length=180,
+            length=135,
             command=lambda _v: self._on_gain_change(),
-        ).pack(side="right")
+        ).grid(row=0, column=1, padx=(6, 12))
+
+        tk.Label(gain_row, text="ノイズゲート(dB)", bg=BG_CARD, fg=FG_TEXT, font=("Yu Gothic UI", 9)).grid(row=0, column=2, sticky="w")
+        self.gate_var = tk.DoubleVar(value=float(self.cfg.get("noise_gate_db", -60.0)))
+        tk.Scale(
+            gain_row,
+            from_=-70.0,
+            to=-15.0,
+            resolution=1.0,
+            orient="horizontal",
+            variable=self.gate_var,
+            bg=BG_CARD,
+            fg=FG_TEXT,
+            highlightthickness=0,
+            troughcolor=BG_INPUT,
+            length=135,
+            command=lambda _v: self._on_gain_change(),
+        ).grid(row=0, column=3, padx=(6, 0))
 
         for eff_key, eff_label in EFFECT_META:
             row = tk.Frame(fx_panel, bg=BG_CARD, padx=10, pady=8)
@@ -611,6 +628,7 @@ class VoiceDeckApp:
 
     def _on_gain_change(self) -> None:
         self.cfg["mic_gain"] = float(self.gain_var.get())
+        self.cfg["noise_gate_db"] = float(self.gate_var.get())
         self.dsp.apply_config(self.cfg)
         save_config(self.cfg)
 
