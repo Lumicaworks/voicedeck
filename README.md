@@ -3,6 +3,12 @@
 Discord通話で使える **リアルタイム音声エフェクト（リバーブ・エコー・ラジオ・電話・ロボット・低音）** ＋ **効果音サンプラー（放送禁止ピー音・カスタム音声追加可）** アプリです。  
 **Stream Deck** からは「ホットキー」または「ローカルHTTP API（URLをバックグラウンドで開く）」のどちらでもボタン操作できます。
 
+## ダウンロード（Windows用・インストール不要）
+
+- 最新版: **[VoiceDeck.exe をダウンロード](https://github.com/Lumicaworks/voicedeck/releases/latest/download/VoiceDeck.exe)**
+- リリース一覧: https://github.com/Lumicaworks/voicedeck/releases
+- Python のインストールは不要です。ダウンロードした `VoiceDeck.exe` をダブルクリックで起動してください（初回はWindowsの警告が出ることがあります。「詳細情報」→「実行」）。
+
 ## 1. 事前準備（Discordに音を載せるため）
 
 Discordのマイクに加工後の音声＋効果音を送るため、仮想オーディオケーブル（無料）をインストールしてください。
