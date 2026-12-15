@@ -30,8 +30,6 @@ if not defined PY_CMD (
 :found_py
 if not defined PY_CMD (
     echo [VoiceDeck] Pythonが見つかりませんでした。
-    echo Python公式インストーラで「Add python.exe to PATH」にチェックを入れてインストールするか、
-    echo 単体 .exe 版が必要ならお知らせください!
     pause
     exit /b 1
 )
@@ -41,18 +39,36 @@ echo [VoiceDeck] 使用するPython: %PY_CMD%
 if not exist ".venv\Scripts\python.exe" (
     echo [VoiceDeck] 初回セットアップ中...
     %PY_CMD% -m venv .venv
+)
+
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" -c "import numpy, sounddevice" >nul 2>&1
     if errorlevel 1 (
-        echo [VoiceDeck] 仮想環境の作成に失敗しました。
-        pause
-        exit /b 1
+        echo [VoiceDeck] 必要なパッケージをインストール中...
+        ".venv\Scripts\python.exe" -m pip install --upgrade pip
+        ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+        if errorlevel 1 (
+            echo [VoiceDeck] パッケージのインストールに失敗しました。
+            pause
+            exit /b 1
+        )
     )
-    .venv\Scripts\python.exe -m pip install --upgrade pip
-    .venv\Scripts\python.exe -m pip install -r requirements.txt
+    if exist ".venv\Scripts\pythonw.exe" (
+        start "" ".venv\Scripts\pythonw.exe" main.py
+    ) else (
+        start "" ".venv\Scripts\python.exe" main.py
+    )
+    exit /b 0
+)
+
+echo [VoiceDeck] 仮想環境を使わずに直接セットアップ・起動します...
+%PY_CMD% -c "import numpy, sounddevice" >nul 2>&1
+if errorlevel 1 (
+    %PY_CMD% -m pip install --user -r requirements.txt
     if errorlevel 1 (
         echo [VoiceDeck] パッケージのインストールに失敗しました。
         pause
         exit /b 1
     )
 )
-
-start "" .venv\Scripts\pythonw.exe main.py
+start "" %PY_CMD% main.py
