@@ -142,3 +142,61 @@ class WindowsHotkeyManager:
                 pass
         self._thread = None
         self._thread_id = None
+
+
+class HoldKeyWatcher:
+    """Polls GetAsyncKeyState on Windows so hold-to-beep triggers while a hotkey is held down."""
+
+    def __init__(self, on_change: Callable[[bool], None]):
+        self.on_change = on_change
+        self._stop_event = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+        self._mods = 0
+        self._vk: Optional[int] = None
+        self._is_down = False
+
+    def start(self, hotkey_str: str) -> bool:
+        self.stop()
+        parsed = parse_hotkey(hotkey_str)
+        if not parsed or os.name != "nt":
+            return False
+        mods, vk = parsed
+        self._mods = mods & ~MOD_NOREPEAT
+        self._vk = vk
+        self._is_down = False
+        self._stop_event.clear()
+        self._thread = threading.Thread(target=self._poll_loop, daemon=True)
+        self._thread.start()
+        return True
+
+    def _poll_loop(self) -> None:
+        user32 = ctypes.windll.user32
+        while not self._stop_event.is_set():
+            if self._vk is not None:
+                down = (user32.GetAsyncKeyState(self._vk) & 0x8000) != 0
+                if down and (self._mods & MOD_CONTROL):
+                    down = (user32.GetAsyncKeyState(0x11) & 0x8000) != 0
+                if down and (self._mods & MOD_ALT):
+                    down = (user32.GetAsyncKeyState(0x12) & 0x8000) != 0
+                if down and (self._mods & MOD_SHIFT):
+                    down = (user32.GetAsyncKeyState(0x10) & 0x8000) != 0
+                if down != self._is_down:
+                    self._is_down = down
+                    try:
+                        self.on_change(down)
+                    except Exception:
+                        pass
+            self._stop_event.wait(0.015)
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread is not None:
+            self._thread.join(timeout=0.5)
+            self._thread = None
+        if self._is_down:
+            self._is_down = False
+            try:
+                self.on_change(False)
+            except Exception:
+                pass
+

@@ -9,7 +9,7 @@ from api_server import StreamDeckApiServer
 from audio_io import AudioRouter, find_vb_cable_output, list_audio_devices
 from config import load_config, save_config
 from dsp import VoiceDSP
-from hotkeys import WindowsHotkeyManager
+from hotkeys import HoldKeyWatcher, WindowsHotkeyManager
 from sfx import SfxEngine, load_audio_file_mono
 
 
@@ -51,6 +51,7 @@ class VoiceDeckApp:
         self.sfx = SfxEngine(sample_rate=int(self.cfg.get("sample_rate", 48000)))
         self.router = AudioRouter(self.dsp, self.sfx)
         self.hotkeys = WindowsHotkeyManager()
+        self.hold_watcher = HoldKeyWatcher(self._on_hold_hotkey_change)
 
         self.dsp.apply_config(self.cfg)
         self.sfx.apply_config(self.cfg)
@@ -361,7 +362,7 @@ class VoiceDeckApp:
             command=self.sfx.stop_all,
         ).pack(side="right", padx=(0, 6))
 
-        # Hold Beep prominent button
+        # Hold Beep prominent button + Hold Hotkey + Toggle URL
         hold_frame = tk.Frame(sfx_panel, bg=BG_CARD, padx=10, pady=10)
         hold_frame.pack(fill="x", pady=(0, 8))
         self.hold_beep_btn = tk.Button(
@@ -375,9 +376,37 @@ class VoiceDeckApp:
             pady=12,
             cursor="hand2",
         )
-        self.hold_beep_btn.pack(fill="x")
+        self.hold_beep_btn.pack(side="left", fill="x", expand=True)
         self.hold_beep_btn.bind("<ButtonPress-1>", lambda _e: self._set_hold_beep(True))
         self.hold_beep_btn.bind("<ButtonRelease-1>", lambda _e: self._set_hold_beep(False))
+
+        hold_hk = self.cfg.get("hold_beep_hotkey", "F13")
+        self.hold_hk_btn = tk.Button(
+            hold_frame,
+            text=hold_hk or "ホールドキー",
+            font=("Consolas", 9),
+            bg=BG_INPUT,
+            fg=FG_MUTED,
+            relief="flat",
+            padx=9,
+            pady=12,
+            cursor="hand2",
+            command=self._edit_hold_beep_hotkey,
+        )
+        self.hold_hk_btn.pack(side="left", padx=(6, 4))
+
+        tk.Button(
+            hold_frame,
+            text="URL",
+            font=("Yu Gothic UI", 8, "bold"),
+            bg="#3b3d44",
+            fg="#93c5fd",
+            relief="flat",
+            padx=8,
+            pady=12,
+            cursor="hand2",
+            command=lambda: self._copy_api_url("/api/sfx/beep/hold_toggle"),
+        ).pack(side="left")
 
         # Scrollable SFX list
         canvas_wrap = tk.Frame(sfx_panel, bg=BG_PANEL)
@@ -527,6 +556,25 @@ class VoiceDeckApp:
     def _set_hold_beep(self, active: bool) -> None:
         self.sfx.set_hold_beep(active)
         self.hold_beep_btn.configure(bg="#ef4444" if active else "#b91c1c")
+
+    def _on_hold_hotkey_change(self, active: bool) -> None:
+        self.sfx.set_hold_beep(active)
+        self.root.after(0, lambda: self.hold_beep_btn.configure(bg="#ef4444" if active else "#b91c1c"))
+
+    def _edit_hold_beep_hotkey(self) -> None:
+        cur = self.cfg.get("hold_beep_hotkey", "F13")
+        new_hk = simpledialog.askstring(
+            "長押しピー音ホットキー設定",
+            "押している間だけピー音を鳴らすキーを入力してください (例: F13, Ctrl+Alt+B):\n空欄で解除",
+            initialvalue=cur,
+            parent=self.root,
+        )
+        if new_hk is None:
+            return
+        self.cfg["hold_beep_hotkey"] = new_hk.strip()
+        save_config(self.cfg)
+        self.hold_hk_btn.configure(text=new_hk.strip() or "ホールドキー")
+        self._register_hotkeys()
 
     def _rebuild_sfx_list(self) -> None:
         if not self.sfx_frame_container:
@@ -721,6 +769,11 @@ class VoiceDeckApp:
                 bindings[f"sfx:{sid}"] = (hk, lambda s=sid: self.sfx.play(s))
 
         failed = self.hotkeys.set_bindings(bindings)
+        hold_hk = self.cfg.get("hold_beep_hotkey", "F13").strip()
+        if hold_hk:
+            self.hold_watcher.start(hold_hk)
+        else:
+            self.hold_watcher.stop()
         if failed:
             self.status_var.set(f"一部ホットキー登録不可: {', '.join(failed.values())}")
 
@@ -787,6 +840,10 @@ class VoiceDeckApp:
             canvas.create_rectangle(0, 0, fill_w, 10, fill=color, outline="")
 
     def _on_close(self) -> None:
+        try:
+            self.hold_watcher.stop()
+        except Exception:
+            pass
         try:
             self.hotkeys.stop()
         except Exception:

@@ -34,6 +34,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "beep_default_duration": 0.7,
     "beep_freq": 1000.0,
     "beep_volume": 0.65,
+    "hold_beep_hotkey": "F13",
     "api_port": DEFAULT_API_PORT,
     "effects": {
         "reverb": {"enabled": False, "mix": 0.35, "decay": 0.65, "hotkey": "Ctrl+Alt+F1"},
